@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard วิเคราะห์ Planfin 69 รอบครึ่งปีหลัง เขตสุขภาพที่ 1</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; color: #2d3748; }
+
+  .header { background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%); color: white; padding: 20px 30px; }
+  .header h1 { font-size: 1.4em; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 0.85em; opacity: 0.85; }
+  .header-meta { display: flex; gap: 20px; margin-top: 10px; font-size: 0.8em; opacity: 0.8; }
+
+  .tabs { background: #2b6cb0; display: flex; padding: 0 30px; gap: 2px; }
+  .tab-btn { padding: 10px 18px; border: none; background: transparent; color: rgba(255,255,255,0.7); cursor: pointer; font-size: 0.85em; border-bottom: 3px solid transparent; transition: all 0.2s; }
+  .tab-btn.active { color: white; border-bottom-color: #ffd700; font-weight: 600; }
+  .tab-btn:hover { color: white; background: rgba(255,255,255,0.1); }
+
+  .container { padding: 20px 30px; max-width: 1400px; margin: 0 auto; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi-card { background: white; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-left: 4px solid #4299e1; cursor: pointer; transition: all 0.2s; user-select: none; }
+  .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+  .kpi-card:active { transform: translateY(-1px); }
+  .kpi-card.danger { border-left-color: #e53e3e; }
+  .kpi-card.warning { border-left-color: #ed8936; }
+  .kpi-card.success { border-left-color: #38a169; }
+  .kpi-card.info { border-left-color: #805ad5; }
+  .kpi-num { font-size: 2em; font-weight: 800; color: #2d3748; line-height: 1; }
+  .kpi-label { font-size: 0.75em; color: #718096; margin-top: 4px; line-height: 1.3; }
+  .kpi-sub { font-size: 0.7em; color: #a0aec0; margin-top: 2px; }
+  .kpi-hint { font-size: 0.65em; color: #cbd5e0; margin-top: 5px; }
+  /* Modal wider for KPI lists */
+  .modal.wide { max-width: 680px; }
+  .modal-hosp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  @media(max-width:600px){ .modal-hosp-grid { grid-template-columns: 1fr; } }
+
+  /* Charts */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .chart-card { background: white; border-radius: 10px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .chart-card.full { grid-column: 1/-1; }
+  .chart-title { font-size: 0.9em; font-weight: 600; color: #2d3748; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .chart-title .badge { background: #ebf8ff; color: #2b6cb0; padding: 2px 8px; border-radius: 20px; font-size: 0.75em; }
+  canvas { max-height: 280px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8em; }
+  th { background: #2b6cb0; color: white; padding: 8px 10px; text-align: left; font-weight: 600; white-space: nowrap; }
+  td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; }
+  tr:nth-child(even) { background: #f7fafc; }
+  tr:hover { background: #ebf8ff; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: 600; white-space: nowrap; }
+  .tag-1 { background: #c6f6d5; color: #276749; }
+  .tag-2 { background: #bee3f8; color: #2c5282; }
+  .tag-3 { background: #fefcbf; color: #744210; }
+  .tag-4 { background: #fed7d7; color: #9b2c2c; }
+  .tag-6 { background: #e9d8fd; color: #553c9a; }
+  .tag-8 { background: #1a202c; color: white; }
+
+  .grp-1 { background: #c6f6d5; color: #276749; }
+  .grp-2 { background: #fed7d7; color: #9b2c2c; }
+  .grp-3 { background: #fefcbf; color: #744210; }
+  .grp-4 { background: #feb2b2; color: #742a2a; font-weight: 700; }
+
+  .risk-normal { color: #276749; font-weight: 600; }
+  .risk-low { color: #2c5282; font-weight: 600; }
+  .risk-medium { color: #c05621; font-weight: 600; }
+  .risk-high { color: #9b2c2c; font-weight: 700; }
+
+  /* Matrix */
+  .matrix-container { overflow-x: auto; }
+  .matrix-table { border-collapse: collapse; width: 100%; }
+  .matrix-table th, .matrix-table td { border: 1px solid #cbd5e0; padding: 10px 12px; text-align: center; }
+  .matrix-table th { background: #2b6cb0; color: white; font-size: 0.8em; }
+  .matrix-table th.row-header { background: #1a365d; text-align: left; min-width: 160px; }
+  .matrix-cell { cursor: pointer; border-radius: 6px; transition: all 0.2s; position: relative; }
+  .matrix-cell:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .cell-num { font-size: 1.6em; font-weight: 800; line-height: 1; }
+  .cell-label { font-size: 0.7em; opacity: 0.8; margin-top: 2px; }
+  .cell-hot { color: #9b2c2c; }
+
+  /* Tooltip/Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 12px; padding: 24px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .modal h3 { color: #2b6cb0; margin-bottom: 12px; font-size: 0.95em; }
+  .modal-list { list-style: none; }
+  .modal-list li { padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 0.85em; display: flex; align-items: center; gap: 8px; }
+  .modal-list li:before { content: "🏥"; font-size: 0.8em; }
+  .modal-close { float: right; background: #e53e3e; color: white; border: none; border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 0.8em; }
+
+  /* Section title */
+  .section-title { font-size: 1em; font-weight: 700; color: #1a365d; margin: 16px 0 10px; padding-left: 10px; border-left: 4px solid #2b6cb0; }
+  .insight-box { background: #fffaf0; border: 1px solid #f6ad55; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: 0.82em; line-height: 1.6; }
+  .insight-box.danger { background: #fff5f5; border-color: #fc8181; }
+  .insight-box.success { background: #f0fff4; border-color: #68d391; }
+  .insight-box strong { color: #c05621; }
+
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .filter-bar label { font-size: 0.8em; color: #4a5568; }
+  .filter-bar select { padding: 5px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 0.8em; background: white; }
+
+  .legend-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.75em; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+  @media (max-width: 768px) {
+    .charts-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .container { padding: 12px 16px; }
+    .header { padding: 14px 16px; }
+    .tabs { padding: 0 16px; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 Dashboard วิเคราะห์แผนการเงิน (Planfin) รอบครึ่งปีหลัง ปี 2569</h1>
+  <p>เขตสุขภาพที่ 1 | เปรียบเทียบผลการดำเนินงาน 6 เดือน (ต.ค.68–มี.ค.69) กับแผนปรับครึ่งปีหลัง</p>
+  <div class="header-meta">
+    <span>📅 ข้อมูล ณ วันที่ 19 พ.ค. 2569</span>
+    <span>🏥 103 หน่วยบริการ | 8 จังหวัด</span>
+    <span>📋 แผน 8 ประเภท (แบบ 1–8)</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('overview',this)">🏠 ภาพรวม</button>
+  <button class="tab-btn" onclick="showTab('result2plan',this)">📉 จากผลสู่แผน</button>
+  <button class="tab-btn" onclick="showTab('plan2result',this)">📋 จากแผนสู่ผล</button>
+  <button class="tab-btn" onclick="showTab('matrix',this)">🔲 Matrix</button>
+</div>
+
+<!-- ============ TAB 1: OVERVIEW ============ -->
+<div id="tab-overview" class="tab-content active">
+<div class="container">
+
+  <div class="kpi-grid">
+    <div class="kpi-card success" onclick="showKpiModal('all')">
+      <div class="kpi-num">103</div>
+      <div class="kpi-label">หน่วยบริการทั้งหมด</div>
+      <div class="kpi-sub">8 จังหวัด เขตสุขภาพที่ 1</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card danger" onclick="showKpiModal('deficit')">
+      <div class="kpi-num">4</div>
+      <div class="kpi-label">ทำแผน <strong>ขาดดุล</strong></div>
+      <div class="kpi-sub">จ.แม่ฮ่องสอน ทั้ง 4 แห่ง</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card warning" onclick="showKpiModal('medium_risk')">
+      <div class="kpi-num">22</div>
+      <div class="kpi-label">แผนเสี่ยง <strong>ปานกลาง</strong></div>
+      <div class="kpi-sub">แบบ 4 (18) + แบบ 6 (4)</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card success" onclick="showKpiModal('high_risk')">
+      <div class="kpi-num">0</div>
+      <div class="kpi-label">แผน <strong>High Risk</strong> (แบบ 8)</div>
+      <div class="kpi-sub">ไม่มี รพ. แบบ 8 ✅</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card info" onclick="showKpiModal('group1')">
+      <div class="kpi-num">22</div>
+      <div class="kpi-label">ผ่านทั้งรายได้และค่าใช้จ่าย</div>
+      <div class="kpi-sub">กลุ่ม 1 (21.4%)</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card danger" onclick="showKpiModal('income_low')">
+      <div class="kpi-num">60</div>
+      <div class="kpi-label">รายได้ <strong>ต่ำกว่าแผน</strong></div>
+      <div class="kpi-sub">กลุ่ม 2+4 (58.3%)</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card warning" onclick="showKpiModal('expense_high')">
+      <div class="kpi-num">50</div>
+      <div class="kpi-label">ค่าใช้จ่าย <strong>เกินแผน</strong></div>
+      <div class="kpi-sub">กลุ่ม 3+4 (48.5%)</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+    <div class="kpi-card danger" onclick="showKpiModal('group4')">
+      <div class="kpi-num">29</div>
+      <div class="kpi-label">ไม่ผ่าน <strong>ทั้งสองแผน</strong></div>
+      <div class="kpi-sub">กลุ่ม 4 (28.2%)</div>
+      <div class="kpi-hint">👆 คลิกดูรายชื่อ</div>
+    </div>
+  </div>
+
+  <div class="insight-box success">
+    <strong>✅ ข่าวดี:</strong> ไม่มี รพ. ที่ทำแผนแบบ 8 (High Risk) แม้ว่าจะมีความเสี่ยง แต่ยังอยู่ในระดับที่บริหารจัดการได้
+    รพ. ส่วนใหญ่ (47 แห่ง 45.6%) อยู่ในแผนแบบ 2 (Low Risk) ซึ่งต้องทบทวนการลงทุนอีกครั้ง
+  </div>
+  <div class="insight-box danger">
+    <strong>⚠️ ต้องเฝ้าระวัง:</strong> <strong>แม่ฮ่องสอน</strong> มี 4 รพ. ทำแผน <strong>ขาดดุล</strong> ทั้งหมด (ศรีสังวาลย์, ปาย, แม่สะเรียง, ปางมะผ้า)
+    และยังมี 29 รพ. ที่ไม่ผ่านทั้งรายได้และค่าใช้จ่าย ต้องติดตามใกล้ชิด
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">การกระจายแผน Planfin 8 ประเภท <span class="badge">103 แห่ง</span></div>
+      <canvas id="chartPlanType"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">ผลการดำเนินงาน 6 เดือน (ต.ค.68–มี.ค.69) <span class="badge">4 กลุ่ม</span></div>
+      <canvas id="chartGroup"></canvas>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">จำนวน รพ. แยกตามจังหวัด และประเภทผลการดำเนินงาน</div>
+      <canvas id="chartProvince"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">สรุปตามจังหวัด</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>จังหวัด</th>
+          <th>จำนวน รพ.</th>
+          <th>ขาดดุล</th>
+          <th>สมดุล</th>
+          <th>เกินดุล</th>
+          <th>แผนแบบ 1</th>
+          <th>แผนแบบ 2</th>
+          <th>แผนแบบ 3</th>
+          <th>แผนแบบ 4</th>
+          <th>แผนแบบ 6</th>
+          <th>ลงทุน>20%EBITDA</th>
+          <th>สถานะ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>เชียงใหม่</strong></td><td>25</td><td>-</td><td>-</td><td>25</td><td>4</td><td>12</td><td>7</td><td>2</td><td>-</td><td>9 แห่ง</td><td><span class="tag tag-2">ปกติ</span></td></tr>
+        <tr><td><strong>ลำพูน</strong></td><td>8</td><td>-</td><td>-</td><td>8</td><td>-</td><td>3</td><td>3</td><td>2</td><td>-</td><td>5 แห่ง</td><td><span class="tag tag-3">ระวัง</span></td></tr>
+        <tr><td><strong>ลำปาง</strong></td><td>13</td><td>-</td><td>-</td><td>13</td><td>1</td><td>7</td><td>1</td><td>4</td><td>-</td><td>5 แห่ง</td><td><span class="tag tag-3">ระวัง</span></td></tr>
+        <tr><td><strong>แพร่</strong></td><td>8</td><td>-</td><td>-</td><td>8</td><td>2</td><td>4</td><td>1</td><td>1</td><td>-</td><td>2 แห่ง</td><td><span class="tag tag-2">ปกติ</span></td></tr>
+        <tr><td><strong>น่าน</strong></td><td>15</td><td>-</td><td>-</td><td>15</td><td>4</td><td>9</td><td>1</td><td>1</td><td>-</td><td>2 แห่ง</td><td><span class="tag tag-2">ปกติ</span></td></tr>
+        <tr><td><strong>พะเยา</strong></td><td>9</td><td>-</td><td>-</td><td>9</td><td>-</td><td>2</td><td>5</td><td>2</td><td>-</td><td>7 แห่ง</td><td><span class="tag tag-3">ระวัง</span></td></tr>
+        <tr><td><strong>เชียงราย</strong></td><td>18</td><td>-</td><td>1</td><td>17</td><td>-</td><td>8</td><td>5</td><td>5</td><td>-</td><td>10 แห่ง</td><td><span class="tag tag-3">ระวัง</span></td></tr>
+        <tr style="background:#fff5f5"><td><strong>แม่ฮ่องสอน</strong></td><td>7</td><td>4</td><td>-</td><td>3</td><td>-</td><td>2</td><td>-</td><td>1</td><td>4</td><td>2 แห่ง</td><td><span class="tag tag-4">เสี่ยง</span></td></tr>
+        <tr style="font-weight:700; background:#ebf8ff"><td>รวมทั้งหมด</td><td>103</td><td>4</td><td>1</td><td>98</td><td>11</td><td>47</td><td>23</td><td>18</td><td>4</td><td>42 แห่ง</td><td>-</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</div>
+
+<!-- ============ TAB 2: ผลสู่แผน ============ -->
+<div id="tab-result2plan" class="tab-content">
+<div class="container">
+
+  <div class="insight-box">
+    <strong>📌 แนวทางการวิเคราะห์:</strong> ดู รพ. ที่มีผลงาน <strong>ไม่เป็นไปตามแผน</strong> (รายได้ต่ำกว่าแผน: กลุ่ม 2+4 | ค่าใช้จ่ายเกินแผน: กลุ่ม 3+4)
+    แล้วตรวจสอบว่า <strong>ได้ปรับแผนอย่างไร</strong> และแผนที่ปรับแล้วอยู่ในประเภทใด (เสี่ยงมากขึ้นหรือน้อยลง)
+  </div>
+
+  <div class="section-title">🔴 กลุ่มที่รายได้ต่ำกว่าแผน (กลุ่ม 2 + 4) — 60 แห่ง</div>
+  <div class="insight-box danger">
+    <strong>⚠️ จุดน่ากังวล:</strong> มี <strong>8 แห่ง</strong> ที่รายได้ต่ำกว่าแผน แต่ยังคงทำแผนแบบ 1 (ไม่ต้องปรับ) ซึ่งอาจไม่สะท้อนความเป็นจริง
+    และมีอีก <strong>14 แห่ง</strong> ที่อยู่ในแผนเสี่ยงปานกลาง (แบบ 4 หรือ 6)
+    ซึ่งต้องติดตามว่าหลังปรับแผนแล้วจะสามารถเพิ่มรายได้ได้จริงหรือไม่
+  </div>
+
+  <div class="filter-bar">
+    <label>กรองตามจังหวัด:</label>
+    <select id="filterProv2" onchange="filterTable('tbl-inc','filterProv2')">
+      <option value="">ทั้งหมด</option>
+      <option>เชียงใหม่</option><option>ลำพูน</option><option>ลำปาง</option>
+      <option>แพร่</option><option>น่าน</option><option>พะเยา</option>
+      <option>เชียงราย</option><option>แม่ฮ่องสอน</option>
+    </select>
+    <label>แผน:</label>
+    <select id="filterType2" onchange="filterTable2('tbl-inc','filterType2')">
+      <option value="">ทั้งหมด</option>
+      <option value="1">แบบ 1 (Normal)</option>
+      <option value="2">แบบ 2 (Low)</option>
+      <option value="3">แบบ 3 (Low)</option>
+      <option value="4">แบบ 4 (Medium⚠️)</option>
+      <option value="6">แบบ 6 (Medium⚠️)</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table id="tbl-inc">
+      <thead>
+        <tr>
+          <th>จังหวัด</th>
+          <th>โรงพยาบาล</th>
+          <th>กลุ่มผลงาน</th>
+          <th>รายได้ต่ำกว่าแผน %</th>
+          <th>แผนปรับ (แบบ)</th>
+          <th>ระดับความเสี่ยง</th>
+          <th>แนวทางปรับ</th>
+          <th>แผน EBITDA</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-inc"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title">🟠 กลุ่มที่ค่าใช้จ่ายเกินแผน (กลุ่ม 3 + 4) — 50 แห่ง</div>
+  <div class="insight-box">
+    <strong>📌 ข้อสังเกต:</strong> มี <strong>7 แห่ง</strong> ที่ค่าใช้จ่ายเกินแผน แต่ทำแผนแบบ 1 (ไม่ต้องปรับ)
+    และมี <strong>5 แห่ง</strong> ที่อยู่ในแผนแบบ 4 ซึ่งมีความเสี่ยงสูงกว่า
+    กลุ่มนี้ต้องระวังการควบคุมค่าใช้จ่ายในครึ่งปีหลังให้เป็นไปตามแผนที่ปรับแล้ว
+  </div>
+
+  <div class="filter-bar">
+    <label>กรองตามจังหวัด:</label>
+    <select id="filterProv3" onchange="filterTable('tbl-exp','filterProv3')">
+      <option value="">ทั้งหมด</option>
+      <option>เชียงใหม่</option><option>ลำพูน</option><option>ลำปาง</option>
+      <option>แพร่</option><option>น่าน</option><option>พะเยา</option>
+      <option>เชียงราย</option><option>แม่ฮ่องสอน</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table id="tbl-exp">
+      <thead>
+        <tr>
+          <th>จังหวัด</th>
+          <th>โรงพยาบาล</th>
+          <th>กลุ่มผลงาน</th>
+          <th>ค่าใช้จ่ายเกินแผน %</th>
+          <th>แผนปรับ (แบบ)</th>
+          <th>ระดับความเสี่ยง</th>
+          <th>แนวทางปรับ</th>
+          <th>แผน EBITDA</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-exp"></tbody>
+    </table>
+  </div>
+
+</div>
+</div>
+
+<!-- ============ TAB 3: แผนสู่ผล ============ -->
+<div id="tab-plan2result" class="tab-content">
+<div class="container">
+
+  <div class="insight-box">
+    <strong>📌 แนวทางการวิเคราะห์:</strong> ดูว่าแผนที่ปรับแล้ว <strong>สัมพันธ์กับผลที่ผ่านมาหรือไม่</strong> —
+    รพ. ที่ทำแผนขาดดุลควรมีผลการดำเนินงานที่ย่ำแย่จริง |
+    รพ. แผนเสี่ยง (แบบ 4, 6) ควรมีผลงานที่ต่ำกว่าแผนก่อนหน้า |
+    หาก รพ. ใดทำแผนไม่สอดคล้องกับผลจริง → <strong>น่าจับตา</strong>
+  </div>
+
+  <div class="section-title">🔴 รพ. ทำแผนขาดดุล (Plan Status = ขาดดุล) — 4 แห่ง</div>
+  <div class="insight-box danger">
+    <strong>⚠️ กลุ่มเฝ้าระวังสูงสุด:</strong> ทั้ง 4 แห่งอยู่ใน <strong>จังหวัดแม่ฮ่องสอน</strong> และล้วนอยู่ในแผนแบบ 6 (EBITDA ติดลบ + NWC เสี่ยง)
+    ซึ่งเป็นสัญญาณว่าต้องปรับปรุงรายได้ให้เป็นบวกก่อนเป็นอันดับแรก
+    น่าสังเกตว่า ปาย และ แม่สะเรียง ผ่านแผนรายได้และค่าใช้จ่าย (กลุ่ม 1) แม้ EBITDA ติดลบ — แสดงว่าแผนอาจถูกตั้งไว้เกินจริง
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>จังหวัด</th><th>โรงพยาบาล</th><th>แผน EBITDA</th>
+          <th>แผนแบบ</th><th>ผลกลุ่ม (6 เดือน)</th>
+          <th>รายได้ vs แผน %</th><th>ค่าใช้จ่าย vs แผน %</th>
+          <th>แนวทาง</th><th>คาดการณ์</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:#fff5f5">
+          <td>แม่ฮ่องสอน</td><td><strong>รพ.ศรีสังวาลย์</strong></td>
+          <td><span style="color:#e53e3e;font-weight:700">ขาดดุล</span></td>
+          <td><span class="tag tag-6">แบบ 6</span></td>
+          <td><span class="tag grp-2">ไม่ผ่านINC</span></td>
+          <td style="color:#e53e3e">+11.1% (ต่ำกว่า)</td>
+          <td style="color:#276749">-3.2% (ดี)</td>
+          <td style="font-size:0.75em">ปรับ EBITDA+, ทบทวนลงทุน</td>
+          <td>⚠️ เสี่ยง รายได้ยังต่ำกว่าแผน</td>
+        </tr>
+        <tr style="background:#fff5f5">
+          <td>แม่ฮ่องสอน</td><td><strong>รพ.ปาย</strong></td>
+          <td><span style="color:#e53e3e;font-weight:700">ขาดดุล</span></td>
+          <td><span class="tag tag-6">แบบ 6</span></td>
+          <td><span class="tag grp-1">ผ่านทั้ง 2 แผน</span></td>
+          <td style="color:#276749">+8.9% (ดี)</td>
+          <td style="color:#c05621">+3.0% (เกิน)</td>
+          <td style="font-size:0.75em">ปรับ EBITDA+, ทบทวนลงทุน</td>
+          <td>🔍 น่าจับตา: ผ่านแผน แต่ EBITDA ยังติดลบ</td>
+        </tr>
+        <tr style="background:#fff5f5">
+          <td>แม่ฮ่องสอน</td><td><strong>รพ.แม่สะเรียง</strong></td>
+          <td><span style="color:#e53e3e;font-weight:700">ขาดดุล</span></td>
+          <td><span class="tag tag-6">แบบ 6</span></td>
+          <td><span class="tag grp-1">ผ่านทั้ง 2 แผน</span></td>
+          <td style="color:#276749">+20.9% (ดี)</td>
+          <td style="color:#c05621">+3.4% (เกิน)</td>
+          <td style="font-size:0.75em">ปรับ EBITDA+, ทบทวนลงทุน</td>
+          <td>🔍 น่าจับตา: ผ่านแผน แต่ EBITDA ยังติดลบ</td>
+        </tr>
+        <tr style="background:#fff5f5">
+          <td>แม่ฮ่องสอน</td><td><strong>รพ.ปางมะผ้า</strong></td>
+          <td><span style="color:#e53e3e;font-weight:700">ขาดดุล</span></td>
+          <td><span class="tag tag-6">แบบ 6</span></td>
+          <td><span class="tag grp-4">ไม่ผ่านทั้ง 2</span></td>
+          <td style="color:#e53e3e">+45.4% (ต่ำมาก)</td>
+          <td style="color:#e53e3e">+12.7% (เกินมาก)</td>
+          <td style="font-size:0.75em">ปรับ EBITDA+, ทบทวนลงทุน</td>
+          <td>🚨 วิกฤต: ไม่ผ่านทั้งรายได้และค่าใช้จ่าย</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">🟠 รพ. แผนเสี่ยงปานกลาง (แบบ 4) — 18 แห่ง</div>
+  <div class="insight-box">
+    <strong>📌 วิเคราะห์:</strong> แผนแบบ 4 = EBITDA ยังดี แต่ลงทุนเกิน 20% และ NWC เสี่ยง —
+    มี <strong>6 แห่ง</strong> ที่ผ่านแผนทั้งสองแผน (กลุ่ม 1) แสดงถึงผลที่ดีในครึ่งแรก
+    แต่ยังต้องระวังการลงทุนในครึ่งปีหลัง |
+    น่ากังวลคือ <strong>3 แห่ง</strong> ที่ไม่ผ่านทั้งสองแผน (กลุ่ม 4) และยังอยู่ในแผนเสี่ยง
+  </div>
+
+  <div class="table-wrap">
+    <table id="tbl-type4">
+      <thead>
+        <tr>
+          <th>จังหวัด</th><th>โรงพยาบาล</th>
+          <th>กลุ่มผลงาน 6เดือน</th>
+          <th>รายได้ vs แผน %</th><th>ค่าใช้จ่าย vs แผน %</th>
+          <th>EBITDA แผน</th><th>ลงทุน vs EBITDA</th>
+          <th>ความเสี่ยง NWC</th><th>คาดการณ์</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-type4"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title">🔵 รพ. น่าจับตา: ผลงานแย่แต่ทำแผนแบบ 1 (ไม่ต้องปรับ)</div>
+  <div class="insight-box danger">
+    <strong>🚩 สัญญาณเตือน:</strong> มี <strong>8 แห่ง</strong> ที่รายได้ต่ำกว่าแผน และ/หรือค่าใช้จ่ายเกินแผน
+    แต่ทำแผนปรับเป็นแบบ 1 (ไม่ต้องปรับ) — ต้องตรวจสอบว่าแผนสะท้อนความเป็นจริงหรือไม่
+    เพราะหากยังไม่ปรับ อาจเกิดปัญหาในครึ่งปีหลัง
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>จังหวัด</th><th>โรงพยาบาล</th><th>กลุ่มผลงาน</th>
+          <th>รายได้ vs แผน %</th><th>ค่าใช้จ่าย vs แผน %</th>
+          <th>แผน EBITDA</th><th>หมายเหตุ</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-type1-warn"></tbody>
+    </table>
+  </div>
+
+</div>
+</div>
+
+<!-- ============ TAB 4: MATRIX ============ -->
+<div id="tab-matrix" class="tab-content">
+<div class="container">
+
+  <div class="insight-box">
+    <strong>📌 Matrix ความสัมพันธ์:</strong> แกนแนวตั้ง = <strong>กลุ่มผลการดำเนินงาน 6 เดือน</strong> (ต.ค.68–มี.ค.69) |
+    แกนแนวนอน = <strong>ประเภทแผน Planfin</strong> ที่ปรับครึ่งปีหลัง |
+    คลิกที่ช่องเพื่อดูรายชื่อ รพ.
+  </div>
+
+  <div class="legend-row">
+    <div class="legend-item"><div class="legend-dot" style="background:#c6f6d5"></div>กลุ่ม 1: ผ่านทั้ง 2 แผน</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fed7d7"></div>กลุ่ม 2: ไม่ผ่านเฉพาะรายได้ (INC)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fefcbf"></div>กลุ่ม 3: ไม่ผ่านเฉพาะค่าใช้จ่าย (EXP)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#feb2b2"></div>กลุ่ม 4: ไม่ผ่านทั้ง 2 แผน</div>
+  </div>
+
+  <div class="matrix-container">
+    <table class="matrix-table">
+      <thead>
+        <tr>
+          <th class="row-header">ผลงาน 6 เดือน ↓ / แผนแบบ →</th>
+          <th>แบบ 1<br><small style="font-weight:400">Normal<br>ไม่ต้องปรับ</small></th>
+          <th>แบบ 2<br><small style="font-weight:400">Low Risk<br>ทบทวนลงทุน</small></th>
+          <th>แบบ 3<br><small style="font-weight:400">Low Risk<br>ทบทวน+Feasibility</small></th>
+          <th style="background:#c05621">แบบ 4<br><small style="font-weight:400">Medium Risk⚠️<br>ลดลงทุน&lt;20%</small></th>
+          <th style="background:#553c9a">แบบ 6<br><small style="font-weight:400">Medium Risk⚠️<br>ปรับ EBITDA+ลงทุน</small></th>
+          <th style="background:#2d3748">รวม</th>
+        </tr>
+      </thead>
+      <tbody id="matrix-tbody"></tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:16px; font-size:0.78em; color:#718096; line-height:1.6;">
+    <strong>การตีความ Matrix:</strong><br>
+    🟢 <strong>กลุ่ม 1 + แบบ 1</strong> = ผลดี + แผนปกติ → <strong>ดีที่สุด</strong> (แต่ไม่มี รพ. ในกลุ่มนี้)<br>
+    🔴 <strong>กลุ่ม 2/4 + แบบ 4/6</strong> = รายได้ต่ำ + แผนเสี่ยง → <strong>ต้องเฝ้าระวังสูงสุด</strong><br>
+    🟡 <strong>กลุ่ม 3/4 + แบบ 1</strong> = ค่าใช้จ่ายเกิน + ไม่ปรับแผน → <strong>น่าจับตา</strong><br>
+    🔵 <strong>กลุ่ม 1 + แบบ 4/6</strong> = ผลดี แต่แผนเสี่ยง → <strong>ตรวจสอบการลงทุน</strong>
+  </div>
+
+  <div class="section-title" style="margin-top:20px">สรุปรายชื่อ รพ. ตามระดับความเสี่ยงสูงสุด</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ลำดับ</th><th>โรงพยาบาล</th><th>จังหวัด</th><th>กลุ่มผลงาน</th><th>แผนแบบ</th><th>ระดับความเสี่ยงรวม</th></tr>
+      </thead>
+      <tbody id="tbody-priority"></tbody>
+    </table>
+  </div>
+
+</div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+  <div class="modal" id="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕ ปิด</button>
+    <h3 id="modalTitle" style="margin-bottom:12px;padding-right:60px;line-height:1.4"></h3>
+    <ul class="modal-list" id="modalList" style="list-style:none;padding:0"></ul>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const hospitals = [
+  // [province, name, group, planType, planStatus, incPct, expPct, ebitda, nwcRatio, investAnalysis]
+  ["เชียงใหม่","รพ. นครพิงค์","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-18.3,-4.2,147713669,"Normal","เกิน"],
+  ["เชียงใหม่","รพ. จอมทอง","3.ไม่ผ่านEXP",3,"เกินดุล",10.8,4.4,846568,"Normal","เกิน"],
+  ["เชียงใหม่","รพ. เทพรัตนเวชชานุกูลฯ","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",11.5,2.6,14282468,"Normal","เกิน"],
+  ["เชียงใหม่","รพ. เชียงดาว","2.ไม่ผ่านINC",1,"เกินดุล",12.5,1.2,18503090,"Normal","ไม่เกิน"],
+  ["เชียงใหม่","รพ. ดอยสะเก็ด","2.ไม่ผ่านINC",2,"เกินดุล",14.6,-1.2,21688303,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. แม่แตง","2.ไม่ผ่านINC",2,"เกินดุล",19.7,0.1,11168516,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. สะเมิง","1.ผ่านทั้ง 2 แผน",4,"เกินดุล",13.1,-1.7,5999670,"Risk","เกิน"],
+  ["เชียงใหม่","รพ. ฝาง","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-5.4,-2.1,6249782,"Normal","เกิน"],
+  ["เชียงใหม่","รพ. แม่อาย","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-4.2,-1.8,12472100,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. พร้าว","3.ไม่ผ่านEXP",2,"เกินดุล",8.3,4.2,20994714,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. สันป่าตอง","1.ผ่านทั้ง 2 แผน",4,"เกินดุล",-1.0,-0.8,12239790,"Risk","เกิน"],
+  ["เชียงใหม่","รพ. สันกำแพง","3.ไม่ผ่านEXP",2,"เกินดุล",5.1,3.2,40356911,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. สันทราย","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",-2.8,-1.5,5343091,"Normal","เกิน"],
+  ["เชียงใหม่","รพ. หางดง","3.ไม่ผ่านEXP",2,"เกินดุล",6.4,3.8,25976025,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. ฮอด","3.ไม่ผ่านEXP",1,"เกินดุล",4.2,3.5,5665235,"Normal","ไม่เกิน"],
+  ["เชียงใหม่","รพ. ดอยเต่า","1.ผ่านทั้ง 2 แผน",2,"เกินดุล",3.8,-0.9,1921326,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. อมก๋อย","2.ไม่ผ่านINC",1,"เกินดุล",10.2,0.5,13887543,"Normal","ไม่เกิน"],
+  ["เชียงใหม่","รพ. สารภี","2.ไม่ผ่านINC",2,"เกินดุล",13.8,0.6,5862439,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. เวียงแหง","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-8.1,-2.1,12418941,"Normal","เกิน"],
+  ["เชียงใหม่","รพ. ไชยปราการ","4.ไม่ผ่านทั้ง 2 แผน",1,"เกินดุล",-3.2,-1.5,43783500,"Normal","ไม่เกิน"],
+  ["เชียงใหม่","รพ. แม่วาง","2.ไม่ผ่านINC",2,"เกินดุล",17.3,-0.1,500900,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. แม่ออน","2.ไม่ผ่านINC",2,"เกินดุล",14.8,-0.3,75045,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. ดอยหล่อ","3.ไม่ผ่านEXP",2,"เกินดุล",3.9,2.8,317265,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. วัดจันทร์ฯ","2.ไม่ผ่านINC",2,"เกินดุล",11.2,-0.4,14205100,"Risk","ไม่เกิน"],
+  ["เชียงใหม่","รพ. แม่ตื่น","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-22.5,-5.8,40073761,"Normal","เกิน"],
+  ["ลำพูน","รพ. ลำพูน","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",6.2,1.1,30550000,"Normal","เกิน"],
+  ["ลำพูน","รพ. แม่ทา","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-7.3,-2.4,9171962,"Normal","เกิน"],
+  ["ลำพูน","รพ. บ้านโฮ่ง","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-2.1,-0.8,6534051,"Risk","ไม่เกิน"],
+  ["ลำพูน","รพ. ลี้","2.ไม่ผ่านINC",2,"เกินดุล",11.5,0.4,8184198,"Risk","ไม่เกิน"],
+  ["ลำพูน","รพ. ทุ่งหัวช้าง","2.ไม่ผ่านINC",4,"เกินดุล",10.1,-1.3,216790,"Risk","เกิน"],
+  ["ลำพูน","รพ. ป่าซาง","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",4.8,1.2,716815,"Normal","เกิน"],
+  ["ลำพูน","รพ. บ้านธิ","2.ไม่ผ่านINC",4,"เกินดุล",10.0,1.1,2106571,"Risk","เกิน"],
+  ["ลำพูน","รพ. เวียงหนองล่อง","3.ไม่ผ่านEXP",2,"เกินดุล",2.8,1.9,433070,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.ลำปาง","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",5.8,1.5,151086000,"Normal","เกิน"],
+  ["ลำปาง","รพ.แม่เมาะ","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-3.5,-1.2,3662570,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.เกาะคา","1.ผ่านทั้ง 2 แผน",4,"เกินดุล",15.1,-2.5,10584790,"Risk","เกิน"],
+  ["ลำปาง","รพ.เสริมงาม","2.ไม่ผ่านINC",4,"เกินดุล",20.9,4.7,846100,"Risk","เกิน"],
+  ["ลำปาง","รพ.งาว","2.ไม่ผ่านINC",4,"เกินดุล",27.7,2.8,2471830,"Risk","เกิน"],
+  ["ลำปาง","รพ.แจ้ห่ม","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-4.1,-1.8,12624335,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.วังเหนือ","1.ผ่านทั้ง 2 แผน",2,"เกินดุล",3.2,-0.5,336820,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.เถิน","2.ไม่ผ่านINC",4,"เกินดุล",26.7,0.2,7206140,"Risk","เกิน"],
+  ["ลำปาง","รพ.แม่พริก","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-5.2,-2.3,8211130,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.แม่ทะ","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-1.9,-0.7,201360,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.สบปราบ","2.ไม่ผ่านINC",2,"เกินดุล",8.6,0.3,80970,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.ห้างฉัตร","2.ไม่ผ่านINC",2,"เกินดุล",12.4,0.9,1792410,"Risk","ไม่เกิน"],
+  ["ลำปาง","รพ.เมืองปาน","4.ไม่ผ่านทั้ง 2 แผน",1,"เกินดุล",-6.3,-3.1,599700,"Normal","ไม่เกิน"],
+  ["แพร่","รพ.แพร่","3.ไม่ผ่านEXP",1,"เกินดุล",3.1,5.8,177457814,"Normal","ไม่เกิน"],
+  ["แพร่","รพ.ร้องกวาง","2.ไม่ผ่านINC",2,"เกินดุล",10.3,0.7,5699405,"Risk","ไม่เกิน"],
+  ["แพร่","รพ.ลอง","4.ไม่ผ่านทั้ง 2 แผน",4,"เกินดุล",6.4,-4.9,2797030,"Risk","เกิน"],
+  ["แพร่","รพ.สูงเม่น","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",4.5,1.8,6169646,"Normal","เกิน"],
+  ["แพร่","รพ.สอง","3.ไม่ผ่านEXP",1,"เกินดุล",2.5,3.2,4607087,"Normal","ไม่เกิน"],
+  ["แพร่","รพ.วังชิ้น","2.ไม่ผ่านINC",2,"เกินดุล",13.5,0.5,17719066,"Risk","ไม่เกิน"],
+  ["แพร่","รพ.หนองม่วงไข่","3.ไม่ผ่านEXP",2,"เกินดุล",2.1,2.7,574647,"Risk","ไม่เกิน"],
+  ["แพร่","รพ.เด่นชัย","2.ไม่ผ่านINC",2,"เกินดุล",11.8,0.4,23107261,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.น่าน","2.ไม่ผ่านINC",1,"เกินดุล",8.4,1.2,316110394,"Normal","ไม่เกิน"],
+  ["น่าน","รพ.แม่จริม","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-4.8,-2.1,4141110,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.บ้านหลวง","2.ไม่ผ่านINC",2,"เกินดุล",9.5,0.6,11598045,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.นาน้อย","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-5.1,-2.3,25295682,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.ท่าวังผา","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-7.2,-3.1,4845510,"Normal","เกิน"],
+  ["น่าน","รพ.เวียงสา","2.ไม่ผ่านINC",2,"เกินดุล",10.5,0.8,18726463,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.ทุ่งช้าง","2.ไม่ผ่านINC",1,"เกินดุล",7.8,0.3,4558530,"Normal","ไม่เกิน"],
+  ["น่าน","รพ.เชียงกลาง","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-6.1,-2.8,25664457,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.นาหมื่น","2.ไม่ผ่านINC",2,"เกินดุล",8.9,0.4,22541138,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.สันติสุข","3.ไม่ผ่านEXP",2,"เกินดุล",3.2,2.5,5958882,"Risk","ไม่เกิน"],
+  ["น่าน","รพ.บ่อเกลือ","4.ไม่ผ่านทั้ง 2 แผน",1,"เกินดุล",-3.5,-1.6,43928832,"Normal","ไม่เกิน"],
+  ["น่าน","รพ.สองแคว","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-4.2,-2.1,11566164,"Risk","ไม่เกิน"],
+  ["น่าน","รพร.ปัว","1.ผ่านทั้ง 2 แผน",4,"เกินดุล",18.4,-6.0,54034205,"Risk","เกิน"],
+  ["น่าน","รพ.เฉลิมพระเกียรติ","4.ไม่ผ่านทั้ง 2 แผน",1,"เกินดุล",-2.8,-1.2,9494060,"Normal","ไม่เกิน"],
+  ["น่าน","รพ.ภูเพียง","3.ไม่ผ่านEXP",2,"เกินดุล",2.6,2.1,22090548,"Risk","ไม่เกิน"],
+  ["พะเยา","รพ.พะเยา","3.ไม่ผ่านEXP",3,"เกินดุล",7.5,3.8,59543553,"Normal","เกิน"],
+  ["พะเยา","รพ.เชียงคำ","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",5.2,1.4,73368389,"Normal","เกิน"],
+  ["พะเยา","รพ.จุน","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-3.8,-1.7,3091140,"Risk","ไม่เกิน"],
+  ["พะเยา","รพ.เชียงม่วน","2.ไม่ผ่านINC",4,"เกินดุล",32.7,1.4,3014697,"Risk","เกิน"],
+  ["พะเยา","รพ.ดอกคำใต้","4.ไม่ผ่านทั้ง 2 แผน",4,"เกินดุล",-2.7,-7.3,6975985,"Risk","เกิน"],
+  ["พะเยา","รพ.ปง","1.ผ่านทั้ง 2 แผน",3,"เกินดุล",12.3,2.1,6653172,"Normal","เกิน"],
+  ["พะเยา","รพ.แม่ใจ","1.ผ่านทั้ง 2 แผน",2,"เกินดุล",4.8,0.8,10328036,"Risk","ไม่เกิน"],
+  ["พะเยา","รพ.ภูซาง","3.ไม่ผ่านEXP",3,"เกินดุล",8.9,4.5,2300871,"Normal","เกิน"],
+  ["พะเยา","รพ.ภูกามยาว","3.ไม่ผ่านEXP",3,"เกินดุล",5.8,3.9,1368054,"Normal","เกิน"],
+  ["เชียงราย","รพ.เชียงรายประชานุเคราะห์","2.ไม่ผ่านINC",3,"เกินดุล",11.2,1.5,328909892,"Normal","เกิน"],
+  ["เชียงราย","รพ.เทิง","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-5.8,-2.4,46086254,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.พาน","3.ไม่ผ่านEXP",2,"เกินดุล",4.2,3.1,28693305,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.ป่าแดด","2.ไม่ผ่านINC",2,"เกินดุล",9.6,0.5,2107958,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.แม่จัน","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-8.4,-3.2,6323813,"Normal","เกิน"],
+  ["เชียงราย","รพ.เชียงแสน","1.ผ่านทั้ง 2 แผน",4,"เกินดุล",-0.7,-1.6,21746940,"Risk","เกิน"],
+  ["เชียงราย","รพ.แม่สาย","2.ไม่ผ่านINC",3,"สมดุล",15.8,1.2,0,"Normal","เกิน"],
+  ["เชียงราย","รพ.แม่สรวย","2.ไม่ผ่านINC",4,"เกินดุล",13.0,-3.9,19255899,"Risk","เกิน"],
+  ["เชียงราย","รพ.เวียงป่าเป้า","3.ไม่ผ่านEXP",2,"เกินดุล",2.8,2.4,15860534,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.พญาเม็งราย","3.ไม่ผ่านEXP",4,"เกินดุล",19.5,8.5,1369220,"Risk","เกิน"],
+  ["เชียงราย","รพ.เวียงแก่น","1.ผ่านทั้ง 2 แผน",2,"เกินดุล",2.4,-0.6,6301512,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.ขุนตาล","3.ไม่ผ่านEXP",2,"เกินดุล",4.8,3.6,10287383,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.แม่ฟ้าหลวง","2.ไม่ผ่านINC",3,"เกินดุล",18.6,2.1,68868057,"Normal","เกิน"],
+  ["เชียงราย","รพ.แม่ลาว","3.ไม่ผ่านEXP",4,"เกินดุล",1.6,-4.5,11096068,"Risk","เกิน"],
+  ["เชียงราย","รพ.เวียงเชียงรุ้ง","1.ผ่านทั้ง 2 แผน",2,"เกินดุล",4.1,-0.3,4395183,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพร.เชียงของ","4.ไม่ผ่านทั้ง 2 แผน",2,"เกินดุล",-3.2,-1.4,4690282,"Risk","ไม่เกิน"],
+  ["เชียงราย","รพ.สมเด็จพระญาณสังวร","4.ไม่ผ่านทั้ง 2 แผน",3,"เกินดุล",-8.5,-3.5,14155147,"Normal","เกิน"],
+  ["เชียงราย","รพ.ดอยหลวง","4.ไม่ผ่านทั้ง 2 แผน",4,"เกินดุล",-2.0,5.0,5634447,"Risk","เกิน"],
+  ["แม่ฮ่องสอน","รพ.ศรีสังวาลย์","2.ไม่ผ่านINC",6,"ขาดดุล",11.1,-3.2,-9894779,"Normal","เกิน"],
+  ["แม่ฮ่องสอน","รพ.ขุนยวม","1.ผ่านทั้ง 2 แผน",4,"เกินดุล",15.0,-1.4,665413,"Risk","เกิน"],
+  ["แม่ฮ่องสอน","รพ.ปาย","1.ผ่านทั้ง 2 แผน",6,"ขาดดุล",8.9,3.0,-9193311,"Risk","ไม่เกิน"],
+  ["แม่ฮ่องสอน","รพ.แม่สะเรียง","1.ผ่านทั้ง 2 แผน",6,"ขาดดุล",20.9,3.4,-8644827,"Risk","ไม่เกิน"],
+  ["แม่ฮ่องสอน","รพ.แม่ลาน้อย","3.ไม่ผ่านEXP",2,"เกินดุล",3.5,2.1,4411444,"Risk","ไม่เกิน"],
+  ["แม่ฮ่องสอน","รพ.สบเมย","1.ผ่านทั้ง 2 แผน",2,"เกินดุล",2.8,-0.3,231315,"Risk","ไม่เกิน"],
+  ["แม่ฮ่องสอน","รพ.ปางมะผ้า","4.ไม่ผ่านทั้ง 2 แผน",6,"ขาดดุล",45.4,12.7,-703691,"Risk","ไม่เกิน"],
+];
+
+const planTypeInfo = {
+  1: {label:"แบบ 1", risk:"Normal", color:"#276749", bg:"#c6f6d5", desc:"ไม่ต้องปรับ"},
+  2: {label:"แบบ 2", risk:"Low Risk", color:"#2c5282", bg:"#bee3f8", desc:"ทบทวนลงทุน"},
+  3: {label:"แบบ 3", risk:"Low Risk", color:"#744210", bg:"#fefcbf", desc:"ทบทวน+Feasibility"},
+  4: {label:"แบบ 4", risk:"Medium Risk⚠️", color:"#9b2c2c", bg:"#fed7d7", desc:"ลดลงทุน<20%EBITDA"},
+  5: {label:"แบบ 5", risk:"Low Risk", color:"#2c5282", bg:"#bee3f8", desc:"ปรับ EBITDA+"},
+  6: {label:"แบบ 6", risk:"Medium Risk⚠️", color:"#553c9a", bg:"#e9d8fd", desc:"ปรับ EBITDA++ลงทุน"},
+  7: {label:"แบบ 7", risk:"Medium Risk⚠️", color:"#9b2c2c", bg:"#fed7d7", desc:"ปรับ EBITDA+ลดลงทุน"},
+  8: {label:"แบบ 8", risk:"High Risk🚨", color:"#fff", bg:"#1a202c", desc:"ปรับ EBITDA+ชะลอลงทุน"},
+};
+
+const grpInfo = {
+  "1.ผ่านทั้ง 2 แผน": {short:"ผ่านทั้ง 2", cls:"grp-1"},
+  "2.ไม่ผ่านINC": {short:"ไม่ผ่านรายได้", cls:"grp-2"},
+  "3.ไม่ผ่านEXP": {short:"ไม่ผ่านค่าใช้จ่าย", cls:"grp-3"},
+  "4.ไม่ผ่านทั้ง 2 แผน": {short:"ไม่ผ่านทั้งคู่", cls:"grp-4"},
+};
+
+function getRiskLabel(pt) {
+  const r = {1:"Normal",2:"Low Risk",3:"Low Risk",4:"Medium Risk⚠️",5:"Low Risk",6:"Medium Risk⚠️",7:"Medium Risk⚠️",8:"High Risk🚨"};
+  const c = {1:"risk-normal",2:"risk-low",3:"risk-low",4:"risk-medium",5:"risk-low",6:"risk-medium",7:"risk-medium",8:"risk-high"};
+  return `<span class="${c[pt]||''}">${r[pt]||pt}</span>`;
+}
+
+function formatPct(v) {
+  if (v === null || v === undefined) return '-';
+  const n = parseFloat(v);
+  if (isNaN(n)) return '-';
+  const c = n > 0 ? 'color:#e53e3e' : 'color:#276749';
+  return `<span style="${c}">${n > 0 ? '+' : ''}${n.toFixed(1)}%</span>`;
+}
+
+// Build income-low table
+function buildIncTable() {
+  const tbody = document.getElementById('tbody-inc');
+  const rows = hospitals.filter(h => h[2].includes('INC') || h[2]==='4.ไม่ผ่านทั้ง 2 แผน');
+  rows.sort((a,b) => b[5]-a[5]);
+  tbody.innerHTML = rows.map(h => {
+    const pi = planTypeInfo[h[3]];
+    const gi = grpInfo[h[2]];
+    const adj = {1:"ไม่ต้องปรับ",2:"ทบทวนการลงทุน",3:"ทบทวน+Feasibility study",4:"ลดลงทุน<20% EBITDA+Feasibility",6:"ปรับ EBITDA ให้เป็นบวก+ทบทวนลงทุน"}[h[3]]||"-";
+    const bg = h[3]>=4 ? 'background:#fff5f5' : h[2]==='4.ไม่ผ่านทั้ง 2 แผน' ? 'background:#fffaf0' : '';
+    return `<tr style="${bg}" data-prov="${h[0]}" data-type="${h[3]}">
+      <td>${h[0]}</td>
+      <td><strong>${h[1]}</strong></td>
+      <td><span class="tag ${gi.cls}">${gi.short}</span></td>
+      <td>${formatPct(h[5])}</td>
+      <td><span class="tag tag-${h[3]}" style="background:${pi.bg};color:${pi.color}">แบบ ${h[3]}</span></td>
+      <td>${getRiskLabel(h[3])}</td>
+      <td style="font-size:0.75em">${adj}</td>
+      <td><span style="color:${h[4]==='ขาดดุล'?'#e53e3e':h[4]==='สมดุล'?'#805ad5':'#276749'};font-weight:600">${h[4]}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// Build expense-high table
+function buildExpTable() {
+  const tbody = document.getElementById('tbody-exp');
+  const rows = hospitals.filter(h => h[2].includes('EXP') || h[2]==='4.ไม่ผ่านทั้ง 2 แผน');
+  rows.sort((a,b) => b[6]-a[6]);
+  tbody.innerHTML = rows.map(h => {
+    const pi = planTypeInfo[h[3]];
+    const gi = grpInfo[h[2]];
+    const adj = {1:"ไม่ต้องปรับ",2:"ทบทวนการลงทุน",3:"ทบทวน+Feasibility study",4:"ลดลงทุน<20% EBITDA",6:"ปรับ EBITDA ให้เป็นบวก+ทบทวนลงทุน"}[h[3]]||"-";
+    const bg = h[3]>=4 ? 'background:#fff5f5' : '';
+    return `<tr style="${bg}" data-prov="${h[0]}">
+      <td>${h[0]}</td>
+      <td><strong>${h[1]}</strong></td>
+      <td><span class="tag ${gi.cls}">${gi.short}</span></td>
+      <td>${formatPct(h[6])}</td>
+      <td><span class="tag tag-${h[3]}" style="background:${pi.bg};color:${pi.color}">แบบ ${h[3]}</span></td>
+      <td>${getRiskLabel(h[3])}</td>
+      <td style="font-size:0.75em">${adj}</td>
+      <td><span style="color:${h[4]==='ขาดดุล'?'#e53e3e':h[4]==='สมดุล'?'#805ad5':'#276749'};font-weight:600">${h[4]}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// Build type4 table
+function buildType4Table() {
+  const tbody = document.getElementById('tbody-type4');
+  const rows = hospitals.filter(h => h[3]===4);
+  tbody.innerHTML = rows.map(h => {
+    const gi = grpInfo[h[2]];
+    const bg = h[2]==='4.ไม่ผ่านทั้ง 2 แผน' ? 'background:#fff5f5' : h[2]==='2.ไม่ผ่านINC'?'background:#fffaf0':'';
+    const forecast = h[2]==='1.ผ่านทั้ง 2 แผน' ? '✅ ดี แต่ต้องระวังลงทุน' : h[2]==='4.ไม่ผ่านทั้ง 2 แผน' ? '🚨 ต้องติดตามใกล้ชิด' : '⚠️ เฝ้าระวัง';
+    return `<tr style="${bg}">
+      <td>${h[0]}</td><td><strong>${h[1]}</strong></td>
+      <td><span class="tag ${gi.cls}">${gi.short}</span></td>
+      <td>${formatPct(h[5])}</td>
+      <td>${formatPct(h[6])}</td>
+      <td><span style="color:${h[4]==='ขาดดุล'?'#e53e3e':'#276749'};font-weight:600">${h[4]}</span></td>
+      <td style="color:${h[9]==='เกิน'?'#e53e3e':'#276749'}">${h[9]==='เกิน'?'⚠️ เกิน 20%':'✅ ไม่เกิน'}</td>
+      <td><span style="color:${h[8]==='Risk'?'#e53e3e':'#276749'}">${h[8]==='Risk'?'⚠️ Risk':'✅ Normal'}</span></td>
+      <td>${forecast}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Build type1-warning table (bad performance but plan type 1)
+function buildType1WarnTable() {
+  const tbody = document.getElementById('tbody-type1-warn');
+  const rows = hospitals.filter(h => h[3]===1 && (h[2]==='2.ไม่ผ่านINC'||h[2]==='3.ไม่ผ่านEXP'||h[2]==='4.ไม่ผ่านทั้ง 2 แผน'));
+  tbody.innerHTML = rows.map(h => {
+    const gi = grpInfo[h[2]];
+    return `<tr style="background:#fffaf0">
+      <td>${h[0]}</td><td><strong>${h[1]}</strong></td>
+      <td><span class="tag ${gi.cls}">${gi.short}</span></td>
+      <td>${formatPct(h[5])}</td>
+      <td>${formatPct(h[6])}</td>
+      <td><span style="color:#276749;font-weight:600">${h[4]}</span></td>
+      <td style="color:#c05621;font-size:0.8em">⚠️ ผลงานไม่ดี แต่ทำแผนแบบ 1 — ต้องตรวจสอบความสมเหตุสมผล</td>
+    </tr>`;
+  }).join('');
+}
+
+// Global matrix lookup — BUG FIX: แยก data ออกจาก HTML attribute เพื่อหลีกเลี่ยงปัญหา JSON/quote
+const matrixLookup = {};
+
+// Build Matrix
+function buildMatrix() {
+  const groups = ['1.ผ่านทั้ง 2 แผน','2.ไม่ผ่านINC','3.ไม่ผ่านEXP','4.ไม่ผ่านทั้ง 2 แผน'];
+  const types = [1,2,3,4,6];
+  const grpColors = {'1.ผ่านทั้ง 2 แผน':'#c6f6d5','2.ไม่ผ่านINC':'#fed7d7','3.ไม่ผ่านEXP':'#fefcbf','4.ไม่ผ่านทั้ง 2 แผน':'#feb2b2'};
+  const grpText = {'1.ผ่านทั้ง 2 แผน':'#276749','2.ไม่ผ่านINC':'#9b2c2c','3.ไม่ผ่านEXP':'#744210','4.ไม่ผ่านทั้ง 2 แผน':'#742a2a'};
+  const grpShort = {'1.ผ่านทั้ง 2 แผน':'กลุ่ม 1 ✅ ผ่านทั้ง 2 แผน','2.ไม่ผ่านINC':'กลุ่ม 2 🔴 ไม่ผ่านรายได้','3.ไม่ผ่านEXP':'กลุ่ม 3 🟠 ไม่ผ่านค่าใช้จ่าย','4.ไม่ผ่านทั้ง 2 แผน':'กลุ่ม 4 🚨 ไม่ผ่านทั้งคู่'};
+
+  // Build matrix data — เก็บไว้ใน global matrixLookup ไม่ embed ใน onclick
+  const matrixData = {};
+  hospitals.forEach(h => {
+    const key = `${h[2]}|${h[3]}`;
+    if (!matrixData[key]) matrixData[key] = [];
+    matrixData[key].push({name: h[1], prov: h[0], grp: h[2], pt: h[3]});
+    matrixLookup[key] = matrixData[key]; // เก็บใน global
+  });
+
+  // Row totals
+  const rowTotal = {};
+  groups.forEach(g => { rowTotal[g] = hospitals.filter(h=>h[2]===g).length; });
+
+  const tbody = document.getElementById('matrix-tbody');
+  let html = '';
+  groups.forEach(g => {
+    html += `<tr>`;
+    html += `<th class="row-header" style="background:${grpColors[g]};color:${grpText[g]};text-align:left">${grpShort[g]}</th>`;
+    types.forEach(t => {
+      const key = `${g}|${t}`;
+      const hosps = matrixData[key]||[];
+      const cnt = hosps.length;
+      const alpha = Math.min(0.9, cnt * 0.15 + 0.05);
+      let cellBg = '#f7fafc';
+      if (cnt > 0) {
+        if ((g.includes('INC') || g.includes('2 แผน')) && t >= 4) cellBg = `rgba(229,62,62,${alpha})`;
+        else if ((g.includes('EXP') || g.includes('2 แผน')) && t >= 4) cellBg = `rgba(237,137,54,${alpha})`;
+        else if (g.includes('2 แผน') || g.includes('INC') || g.includes('EXP')) cellBg = `rgba(237,137,54,${alpha*0.6})`;
+        else cellBg = `rgba(56,161,105,${alpha})`;
+      }
+      const cellClass = cnt > 0 ? 'matrix-cell' : '';
+      // BUG FIX: ใช้ data-key แทน JSON.stringify ใน onclick
+      html += `<td class="${cellClass}" style="background:${cellBg}" data-mkey="${g}|${t}" onclick="showMatrixModal(this.dataset.mkey)">
+        <div class="cell-num ${cnt>5?'cell-hot':''}">${cnt||'-'}</div>
+        ${cnt > 0 ? `<div class="cell-label">แห่ง</div>` : ''}
+      </td>`;
+    });
+    html += `<td style="background:#2d3748;color:white;font-weight:700;font-size:1.2em">${rowTotal[g]}</td>`;
+    html += `</tr>`;
+  });
+  html += `<tr style="background:#2d3748;color:white;font-weight:700">`;
+  html += `<th class="row-header" style="background:#1a202c;color:white">รวมทั้งหมด</th>`;
+  types.forEach(t => {
+    const cnt = hospitals.filter(h=>h[3]===t).length;
+    html += `<td style="color:white;font-size:1.1em">${cnt}</td>`;
+  });
+  html += `<td style="color:#ffd700;font-size:1.2em">103</td></tr>`;
+  tbody.innerHTML = html;
+}
+
+// BUG FIX: แยก Matrix modal ออกมา ใช้ matrixLookup แทน JSON ใน attribute
+function showMatrixModal(key) {
+  const hosps = matrixLookup[key] || [];
+  if (hosps.length === 0) return;
+  const parts = key.split('|');
+  const grpLabel = parts[0];
+  const typeLabel = `แบบ ${parts[1]}`;
+  const grpNum = grpLabel[0];
+  const grpCls = ['','grp-1','grp-2','grp-3','grp-4'][parseInt(grpNum)] || '';
+  document.getElementById('modal').classList.add('wide');
+  document.getElementById('modalTitle').innerHTML =
+    `<span class="tag ${grpCls}">${grpLabel}</span> × <strong>${typeLabel}</strong> — ${hosps.length} แห่ง`;
+  document.getElementById('modalList').innerHTML =
+    `<div class="modal-hosp-grid">${hosps.map(h =>
+      `<li style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #e2e8f0;font-size:0.82em">
+        🏥 <span style="color:#718096;min-width:60px">${h.prov}</span> ${h.name}
+      </li>`
+    ).join('')}</div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+// Priority table
+function buildPriorityTable() {
+  const tbody = document.getElementById('tbody-priority');
+  // Score: group (4=4pts, 2/3=2pts, 1=0) + planType (6/8=3pts, 4/7=2pts, 5=1pt, 1-3=0)
+  const scored = hospitals.map(h => {
+    let s = 0;
+    if (h[2]==='4.ไม่ผ่านทั้ง 2 แผน') s += 4;
+    else if (h[2]==='2.ไม่ผ่านINC'||h[2]==='3.ไม่ผ่านEXP') s += 2;
+    if (h[3]>=6) s += 3;
+    else if (h[3]===4||h[3]===7) s += 2;
+    if (h[4]==='ขาดดุล') s += 3;
+    return {...h, score: s, arr: h};
+  });
+  scored.sort((a,b) => b.score - a.score);
+  const top = scored.filter(h=>h.score>=4).slice(0,20);
+  tbody.innerHTML = top.map((h,i) => {
+    const gi = grpInfo[h[2]];
+    const pi = planTypeInfo[h[3]];
+    const riskLabel = h.score>=7?'🚨 เสี่ยงสูงมาก':h.score>=5?'⚠️ เสี่ยงสูง':'⚡ ต้องเฝ้าระวัง';
+    const riskColor = h.score>=7?'#e53e3e':h.score>=5?'#c05621':'#744210';
+    return `<tr>
+      <td>${i+1}</td>
+      <td><strong>${h[1]}</strong></td>
+      <td>${h[0]}</td>
+      <td><span class="tag ${gi.cls}">${gi.short}</span></td>
+      <td><span style="background:${pi.bg};color:${pi.color};padding:2px 8px;border-radius:12px;font-size:0.75em;font-weight:600">แบบ ${h[3]}</span></td>
+      <td style="color:${riskColor};font-weight:700">${riskLabel}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Charts
+function buildCharts() {
+  // Plan type chart
+  const ptCounts = [11,47,23,18,0,4,0,0];
+  new Chart(document.getElementById('chartPlanType'), {
+    type: 'bar',
+    data: {
+      labels: ['แบบ 1\n(Normal)','แบบ 2\n(Low)','แบบ 3\n(Low)','แบบ 4\n(Medium⚠️)','แบบ 5','แบบ 6\n(Medium⚠️)','แบบ 7','แบบ 8\n(High🚨)'],
+      datasets: [{
+        data: ptCounts,
+        backgroundColor: ['#c6f6d5','#bee3f8','#fefcbf','#fed7d7','#bee3f8','#e9d8fd','#fed7d7','#1a202c'],
+        borderColor: ['#38a169','#3182ce','#d69e2e','#e53e3e','#3182ce','#805ad5','#e53e3e','#fff'],
+        borderWidth: 2,
+      }]
+    },
+    options: {responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{stepSize:5}}}}
+  });
+
+  // Group chart
+  new Chart(document.getElementById('chartGroup'), {
+    type: 'doughnut',
+    data: {
+      labels: ['กลุ่ม 1: ผ่านทั้ง 2 แผน (22)','กลุ่ม 2: ไม่ผ่านINC (31)','กลุ่ม 3: ไม่ผ่านEXP (21)','กลุ่ม 4: ไม่ผ่านทั้ง 2 (29)'],
+      datasets: [{
+        data: [22,31,21,29],
+        backgroundColor: ['#38a169','#e53e3e','#ed8936','#9b2c2c'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {responsive:true, plugins:{legend:{position:'bottom', labels:{font:{size:10}}}}}
+  });
+
+  // Province chart
+  const provinces = ['เชียงใหม่','ลำพูน','ลำปาง','แพร่','น่าน','พะเยา','เชียงราย','แม่ฮ่องสอน'];
+  const provData = {g1:[],g2:[],g3:[],g4:[]};
+  provinces.forEach(p => {
+    const ph = hospitals.filter(h=>h[0]===p);
+    provData.g1.push(ph.filter(h=>h[2]==='1.ผ่านทั้ง 2 แผน').length);
+    provData.g2.push(ph.filter(h=>h[2]==='2.ไม่ผ่านINC').length);
+    provData.g3.push(ph.filter(h=>h[2]==='3.ไม่ผ่านEXP').length);
+    provData.g4.push(ph.filter(h=>h[2]==='4.ไม่ผ่านทั้ง 2 แผน').length);
+  });
+  new Chart(document.getElementById('chartProvince'), {
+    type: 'bar',
+    data: {
+      labels: provinces,
+      datasets: [
+        {label:'กลุ่ม 1 ผ่านทั้ง 2', data: provData.g1, backgroundColor:'#38a169'},
+        {label:'กลุ่ม 2 ไม่ผ่านINC', data: provData.g2, backgroundColor:'#e53e3e'},
+        {label:'กลุ่ม 3 ไม่ผ่านEXP', data: provData.g3, backgroundColor:'#ed8936'},
+        {label:'กลุ่ม 4 ไม่ผ่านทั้ง 2', data: provData.g4, backgroundColor:'#9b2c2c'},
+      ]
+    },
+    options: {responsive:true, scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}, plugins:{legend:{position:'top', labels:{font:{size:10}}}}}
+  });
+}
+
+// Tab switching — BUG FIX: ใช้ event parameter แทน implicit global event
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// Filter
+function filterTable(tableId, selectId) {
+  const val = document.getElementById(selectId).value.toLowerCase();
+  document.querySelectorAll(`#${tableId} tbody tr`).forEach(row => {
+    const prov = row.getAttribute('data-prov')||'';
+    row.style.display = !val || prov.toLowerCase().includes(val) ? '' : 'none';
+  });
+}
+function filterTable2(tableId, selectId) {
+  const val = document.getElementById(selectId).value;
+  document.querySelectorAll(`#${tableId} tbody tr`).forEach(row => {
+    const type = row.getAttribute('data-type')||'';
+    row.style.display = !val || type === val ? '' : 'none';
+  });
+}
+
+// KPI Modal — แสดงรายชื่อ รพ. ตาม key ที่กด
+function showKpiModal(key) {
+  const kpiDefs = {
+    'all':          { title: '🏥 หน่วยบริการทั้งหมด (103 แห่ง)', filter: h => true },
+    'deficit':      { title: '🔴 ทำแผนขาดดุล (4 แห่ง)', filter: h => h[4]==='ขาดดุล' },
+    'medium_risk':  { title: '⚠️ แผนเสี่ยงปานกลาง — แบบ 4 + แบบ 6 (22 แห่ง)', filter: h => h[3]===4||h[3]===6 },
+    'high_risk':    { title: '✅ แผน High Risk แบบ 8 (0 แห่ง)', filter: h => h[3]===8 },
+    'group1':       { title: '✅ ผ่านทั้งรายได้และค่าใช้จ่าย — กลุ่ม 1 (22 แห่ง)', filter: h => h[2]==='1.ผ่านทั้ง 2 แผน' },
+    'income_low':   { title: '🔴 รายได้ต่ำกว่าแผน — กลุ่ม 2+4 (60 แห่ง)', filter: h => h[2]==='2.ไม่ผ่านINC'||h[2]==='4.ไม่ผ่านทั้ง 2 แผน' },
+    'expense_high': { title: '🟠 ค่าใช้จ่ายเกินแผน — กลุ่ม 3+4 (50 แห่ง)', filter: h => h[2]==='3.ไม่ผ่านEXP'||h[2]==='4.ไม่ผ่านทั้ง 2 แผน' },
+    'group4':       { title: '🚨 ไม่ผ่านทั้งสองแผน — กลุ่ม 4 (29 แห่ง)', filter: h => h[2]==='4.ไม่ผ่านทั้ง 2 แผน' },
+  };
+  const def = kpiDefs[key];
+  if (!def) return;
+  const hosps = hospitals.filter(def.filter);
+
+  // Group by province
+  const byProv = {};
+  hosps.forEach(h => {
+    if (!byProv[h[0]]) byProv[h[0]] = [];
+    byProv[h[0]].push(h);
+  });
+
+  const grpClsMap = {'1.ผ่านทั้ง 2 แผน':'grp-1','2.ไม่ผ่านINC':'grp-2','3.ไม่ผ่านEXP':'grp-3','4.ไม่ผ่านทั้ง 2 แผน':'grp-4'};
+  const ptBg = {1:'#c6f6d5',2:'#bee3f8',3:'#fefcbf',4:'#fed7d7',6:'#e9d8fd'};
+  const ptColor = {1:'#276749',2:'#2c5282',3:'#744210',4:'#9b2c2c',6:'#553c9a'};
+
+  let listHTML = '';
+  if (hosps.length === 0) {
+    listHTML = '<li style="color:#718096;padding:10px 0">ไม่มีหน่วยบริการในกลุ่มนี้</li>';
+  } else {
+    Object.keys(byProv).sort().forEach(prov => {
+      listHTML += `<li style="background:#ebf8ff;font-weight:700;color:#2b6cb0;padding:6px 8px;border-radius:4px;margin:6px 0 2px;list-style:none;font-size:0.82em">📍 ${prov} (${byProv[prov].length} แห่ง)</li>`;
+      byProv[prov].forEach(h => {
+        const gc = grpClsMap[h[2]] || '';
+        const bg = ptBg[h[3]] || '#eee';
+        const co = ptColor[h[3]] || '#333';
+        listHTML += `<li style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:0.81em">
+          🏥 <strong style="flex:1">${h[1]}</strong>
+          <span class="tag ${gc}" style="font-size:0.7em">${h[2].split('.')[1]||h[2]}</span>
+          <span style="background:${bg};color:${co};padding:1px 6px;border-radius:10px;font-size:0.7em;font-weight:600">แบบ ${h[3]}</span>
+        </li>`;
+      });
+    });
+  }
+
+  document.getElementById('modal').classList.add('wide');
+  document.getElementById('modalTitle').innerHTML = def.title;
+  document.getElementById('modalList').innerHTML = listHTML;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+// Modal (ยังคงไว้สำหรับ backward compat — ไม่ได้ใช้งานแล้ว)
+function showModal(group, planType, hosps) {
+  document.getElementById('modal').classList.remove('wide');
+  document.getElementById('modalTitle').innerHTML = `<span class="tag grp-${group[0]}">${group}</span> × <strong>${planType}</strong> — ${hosps.length} แห่ง`;
+  document.getElementById('modalList').innerHTML = hosps.map(h => `<li>${h}</li>`).join('');
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('modal').classList.remove('wide');
+}
+
+// Init
+buildIncTable();
+buildExpTable();
+buildType4Table();
+buildType1WarnTable();
+buildMatrix();
+buildPriorityTable();
+buildCharts();
+</script>
+</body>
+</html>
